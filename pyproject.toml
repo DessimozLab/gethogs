@@ -1,0 +1,87 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gethogs"
+dynamic = ["version"]
+description = "A tool to infer Hierarchical Orthologous Groups (HOGs) from pairwise orthologs"
+readme = "README.rst"
+license = "MIT"
+license-files = ["LICENSE.txt"]
+authors = [
+    { name = "Dessimoz Lab - Laboratory of Computational Evolutionary Biology and Genomics" },
+]
+keywords = ["orthology", "HOGs", "orthoxml", "algorithm"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+# OMA standalone installs gethogs with the system python3, keep old versions supported
+requires-python = ">=3.9"
+dependencies = [
+    "biopython>=1.79",
+    "lxml>=4.6",
+    "numpy>=1.21",
+]
+
+[project.urls]
+Homepage = "https://github.com/DessimozLab/gethogs"
+Source = "https://github.com/DessimozLab/gethogs"
+Issues = "https://github.com/DessimozLab/gethogs/issues"
+Paper = "https://doi.org/10.1093/bioinformatics/btx229"
+
+[project.scripts]
+warthogs = "gethogs.cli:main"
+# name looked up by OMA standalone's bin/warthog wrapper
+"warthogs.py" = "gethogs.cli:main"
+
+[dependency-groups]
+test = ["pytest>=8"]
+lint = ["ruff>=0.17"]
+dev = [
+    { include-group = "test" },
+    { include-group = "lint" },
+    "pre-commit>=4",
+    "bump-my-version>=1",
+]
+
+[tool.setuptools]
+packages = ["gethogs"]
+
+[tool.setuptools.dynamic]
+version = { attr = "gethogs.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = ["-ra", "--strict-markers"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.lint]
+# deliberately minimal until the code base is refactored; to be extended
+select = ["E9", "F", "W6"]
+
+[tool.bumpversion]
+current_version = "1.1.1"
+commit = true
+tag = true
+tag_name = "v{new_version}"
+
+[[tool.bumpversion.files]]
+filename = "gethogs/__init__.py"

@@ -48,7 +48,7 @@ class Genome(object):
     def get_gene_by_ext_id(self, ext_id):
         try:
             return self.genes[ext_id]
-        except KeyError as e:
+        except KeyError:
             raise
 
     def create_genes_hogs_extent_genomes(self, gene_range):

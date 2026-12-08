@@ -1,0 +1,2 @@
+# tests depend on ~3 MB of reference data; they are run from the git checkout
+prune tests
