@@ -63,6 +63,8 @@ OMA_REFERENCE_CASE = Case("archaea_oma_reference", "archaea",
 CASES = [
     Case("archaea_pair_p50", "archaea", ARCHAEA_BASE + ("-m", "pair", "-p", "50")),
     Case("archaea_pair_p65_unmerged2", "archaea", ARCHAEA_BASE + ("-m", "pair", "-p", "65", "-u", "2")),
+    # NANEQ is a leaf directly below the root (raised ZeroDivisionError up to 1.1.1)
+    Case("archaea_pair_p80_dynamic30", "archaea", ARCHAEA_BASE + ("-m", "pair", "-p", "80", "-d", "30")),
     Case("toy_pair_p65", "toy", TOY_BASE + ("-m", "pair", "-p", "65")),
     Case("toy_pair_p50_paralogs", "toy", TOY_BASE + TOY_PARALOGS + ("-m", "pair", "-p", "50")),
     Case("toy_pair_p80_dynamic30", "toy", TOY_BASE + ("-m", "pair", "-p", "80", "-d", "30")),
@@ -257,6 +259,13 @@ def invariant_violations(path: pathlib.Path) -> list[str]:
             problems.append(f"unexpected top-level element <{_tag(grp)}> in <groups>")
         check(grp, None)
     return problems
+
+
+def nr_cogrouped_gene_pairs(path: pathlib.Path) -> int:
+    """number of pairs of genes that are members of the same top-level HOG"""
+    root = etree.parse(str(path)).getroot()
+    sizes = [sum(1 for _ in g.iter(NS + "geneRef")) for g in _children(root.find(NS + "groups"))]
+    return sum(n * (n - 1) // 2 for n in sizes)
 
 
 def loft_violations(path: pathlib.Path) -> list[str]:

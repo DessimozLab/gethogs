@@ -108,14 +108,15 @@ def test_oma_production_format_matches_standalone(oma_production_dir, run_case, 
     assert names == sorted(f"Species {sp[0]}" for sp in expected["species"])
 
 
-# ---------------------------------------------------------------------------
-# known defects of 1.1.1, documented so that fixing them is noticed
-# ---------------------------------------------------------------------------
-
-@pytest.mark.xfail(reason="dynamic threshold divides by zero for a leaf directly below the root "
-                          "(NANEQ in the archaea tree)", strict=True)
-def test_dynamic_threshold_with_leaf_below_root(archaea_dir, tmp_path):
-    out = tmp_path / "dyn.orthoxml"
-    case = ou.Case("archaea_dynamic", "archaea", ou.ARCHAEA_BASE + ("-m", "pair", "-p", "65", "-d", "30"))
-    proc = ou.run_gethogs(case.argv(archaea_dir, out), cwd=tmp_path)
-    assert proc.returncode == 0, proc.stderr
+@pytest.mark.parametrize("method", ["pair", "update"])
+def test_paralogs_count_against_merging(toy_dir, tmp_path, method):
+    """-k subtracts paralogous from orthologous relations in both merge methods,
+    so fewer pairs of genes end up in the same HOG."""
+    cogrouped = {}
+    for label, extra in (("without", ()), ("with", ou.TOY_PARALOGS)):
+        out = tmp_path / f"{label}.orthoxml"
+        case = ou.Case(f"toy_{method}_{label}", "toy", ou.TOY_BASE + extra + ("-m", method, "-p", "50"))
+        proc = ou.run_gethogs(case.argv(toy_dir, out), cwd=tmp_path)
+        assert proc.returncode == 0, proc.stderr
+        cogrouped[label] = ou.nr_cogrouped_gene_pairs(out)
+    assert cogrouped["with"] < cogrouped["without"]
