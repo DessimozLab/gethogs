@@ -62,8 +62,8 @@ class Merge_ancestral():
         for children in self.newgenome.children:
             for hog_children in children.HOGS:
                 list_all_hogs_in_children.append(hog_children)
-        list_all_hogs_in_children = set(list_all_hogs_in_children)
-        list_hogs_not_computed = list(set(list_all_hogs_in_children) - set(self.hogComputed))
+        list_hogs_not_computed = sorted(set(list_all_hogs_in_children) - set(self.hogComputed),
+                                        key=entity.HOG.sort_key)
 
         self.update_solo_HOGs(list_hogs_not_computed)
         statistic_tracker.StatisticTracker.add_level_stat(self.newgenome.taxon, len(self.connectedComponents),
@@ -176,7 +176,7 @@ class Merge_ancestral():
                 biggest_edge, biggest_pair = temporary_connected_component.find_max_score()
             for node in temporary_connected_component.temporary_hogs:
                 if node.type == "composed":
-                    CCs.append(set(node.hogs))
+                    CCs.append(sorted(node.hogs, key=entity.HOG.sort_key))
                     for hog in node.hogs:
                         self.hogComputed.append(hog)
 
@@ -196,7 +196,10 @@ class Merge_ancestral():
             self.hogComputed.append(h1)
             self.hogComputed.append(h2)
         self.hogComputed = set(self.hogComputed)
-        return connectedComponents.get_components()
+        # components are sets of identity-hashed HOGs; sort their members to get a
+        # reproducible order (e.g. of paralogous members). The order of the
+        # components themselves follows the (deterministic) order of the graph.
+        return [sorted(cc, key=entity.HOG.sort_key) for cc in connectedComponents.get_components()]
 
     def CC_to_HOG(self):
         """
@@ -336,10 +339,11 @@ class tmp_CC(object):
                 modified_nodes.append(node_pr[0])
                 modified_nodes.append(node_pr[1])
                 self.sub_orthology_graph.remove(node_pr)
-        modified_nodes = set(modified_nodes)
-        modified_nodes.remove(node1)
-        modified_nodes.remove(node2)
-        return modified_nodes
+        # de-duplicate, but keep the (reproducible) order of discovery
+        modified_nodes = dict.fromkeys(modified_nodes)
+        del modified_nodes[node1]
+        del modified_nodes[node2]
+        return list(modified_nodes)
 
     def create_tmp_hogs(self, list_HOGs):
         return [temporary_hog("simple", [hog]) for hog in list_HOGs]
@@ -347,14 +351,23 @@ class tmp_CC(object):
     def find_max_score(self):
         """
         find the biggest relations between two hogs in the sub_graph (greatest weighted edge)
+
+        Ties are broken by the content of the two nodes (their smallest gene ids),
+        not by the position of the edge in the list, so that the result does not
+        depend on the order in which edges were created.
         :return:
         """
         biggest_edge = 0
         biggest_pair = None
+        best_key = None
         for pr in self.sub_orthology_graph:
-            if pr[2] > biggest_edge:
+            if pr[2] < biggest_edge or pr[2] <= 0:
+                continue
+            key = tuple(sorted((pr[0].sort_key(), pr[1].sort_key())))
+            if pr[2] > biggest_edge or key < best_key:
                 biggest_edge = pr[2]
                 biggest_pair = pr
+                best_key = key
         return biggest_edge, biggest_pair
 
 
@@ -366,3 +379,7 @@ class temporary_hog(object):
     def __init__(self, type, hogs):
         self.type = type  # *simple* if there are composed of one hogs or *composed* if they results of a hog merging
         self.hogs = hogs
+        self._key = min(hog.sort_key() for hog in hogs)  # hogs do not change during the cleaning
+
+    def sort_key(self):
+        return self._key

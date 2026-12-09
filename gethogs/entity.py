@@ -107,6 +107,17 @@ class HOG(object):
         self.unmerged_count = 0
         HOG.IdCount += 1
 
+    def sort_key(self):
+        """Content based key to order HOGs reproducibly: the smallest internal gene id.
+
+        HOGs are hashed by identity (memory address), so iterating over sets of
+        them gives a different order in every run. Sorting by this key makes the
+        output, in particular the order of paralogous members and the LOFT ids
+        derived from it, independent of memory layout and processing order.
+        Genes belong to exactly one HOG per level, so the key is unique.
+        """
+        return min(gene.int_id for genes in self.genes.values() for gene in genes)
+
     def init_solohog(self, gene, species):
         self.topspecie = species
         self.genes[species] = [gene]
