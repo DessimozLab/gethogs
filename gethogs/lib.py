@@ -25,8 +25,22 @@ def calculate_step(depth, leave_score, root_score):
 
 
 def calculate_internal_score(array, int_depth):
+    """Merge threshold of an internal node at depth ``int_depth`` (root: 0).
+
+    For every leaf below the node, the threshold is interpolated linearly along
+    the path from the root (``Settings.dynamic_treshold``) to the parent of the
+    leaf (``Settings.parameter_1``); the node gets the average over its leaves.
+
+    :param array: depths of all leaves below the node
+    """
     score = 0
     for depth in array:
+        if depth == 1:
+            # leaf directly below the root: the path from the root to the leaf's
+            # parent has length zero, i.e. the node is the root itself, which
+            # gets the root threshold (keeps the root at exactly that value).
+            score += int(Settings.dynamic_treshold)
+            continue
         step = calculate_step(depth, Settings.parameter_1, Settings.dynamic_treshold)
         score += int(Settings.parameter_1) - ((depth - 1 - int_depth) * step)
     return score / len(array)

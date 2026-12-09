@@ -63,6 +63,8 @@ OMA_REFERENCE_CASE = Case("archaea_oma_reference", "archaea",
 CASES = [
     Case("archaea_pair_p50", "archaea", ARCHAEA_BASE + ("-m", "pair", "-p", "50")),
     Case("archaea_pair_p65_unmerged2", "archaea", ARCHAEA_BASE + ("-m", "pair", "-p", "65", "-u", "2")),
+    # NANEQ is a leaf directly below the root (raised ZeroDivisionError up to 1.1.1)
+    Case("archaea_pair_p80_dynamic30", "archaea", ARCHAEA_BASE + ("-m", "pair", "-p", "80", "-d", "30")),
     Case("toy_pair_p65", "toy", TOY_BASE + ("-m", "pair", "-p", "65")),
     Case("toy_pair_p50_paralogs", "toy", TOY_BASE + TOY_PARALOGS + ("-m", "pair", "-p", "50")),
     Case("toy_pair_p80_dynamic30", "toy", TOY_BASE + ("-m", "pair", "-p", "80", "-d", "30")),
