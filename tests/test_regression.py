@@ -106,3 +106,17 @@ def test_oma_production_format_matches_standalone(oma_production_dir, run_case, 
     assert ou.schema_errors(out) == []
     names = sorted(sp[0] for sp in observed["species"])
     assert names == sorted(f"Species {sp[0]}" for sp in expected["species"])
+
+
+@pytest.mark.parametrize("method", ["pair", "update"])
+def test_paralogs_count_against_merging(toy_dir, tmp_path, method):
+    """-k subtracts paralogous from orthologous relations in both merge methods,
+    so fewer pairs of genes end up in the same HOG."""
+    cogrouped = {}
+    for label, extra in (("without", ()), ("with", ou.TOY_PARALOGS)):
+        out = tmp_path / f"{label}.orthoxml"
+        case = ou.Case(f"toy_{method}_{label}", "toy", ou.TOY_BASE + extra + ("-m", method, "-p", "50"))
+        proc = ou.run_gethogs(case.argv(toy_dir, out), cwd=tmp_path)
+        assert proc.returncode == 0, proc.stderr
+        cogrouped[label] = ou.nr_cogrouped_gene_pairs(out)
+    assert cogrouped["with"] < cogrouped["without"]

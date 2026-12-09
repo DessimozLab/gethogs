@@ -261,6 +261,13 @@ def invariant_violations(path: pathlib.Path) -> list[str]:
     return problems
 
 
+def nr_cogrouped_gene_pairs(path: pathlib.Path) -> int:
+    """number of pairs of genes that are members of the same top-level HOG"""
+    root = etree.parse(str(path)).getroot()
+    sizes = [sum(1 for _ in g.iter(NS + "geneRef")) for g in _children(root.find(NS + "groups"))]
+    return sum(n * (n - 1) // 2 for n in sizes)
+
+
 def loft_violations(path: pathlib.Path) -> list[str]:
     """Consistency of the ids written by --loft."""
     root = etree.parse(str(path)).getroot()

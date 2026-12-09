@@ -9,8 +9,9 @@ import lxml.etree as etree
 class Merge_ancestral():
     def __init__(self, newgenome):
         self.newgenome = newgenome
-        self.orthology_graph = {}  # key: (obj:hog1,obj:hog2) and value: int(number orthologous relations between hog1 and hog2)
-        self.paralogy_graph = {}  # key: (obj:hog1,obj:hog2) and value: int(number paralogous relations between hog1 and hog2)
+        # key: (obj:hog1,obj:hog2) and value: int(number of orthologous minus number of
+        # paralogous (-k) relations between hog1 and hog2)
+        self.orthology_graph = {}
         self.connectedComponents = None  # connected component of the orthology graph
         self.hogComputed = []
         self.newHOGs = []  # list of HOGs of the newgenomes
@@ -259,56 +260,31 @@ class tmp_CC(object):
 
     def create_subgraph(self, merge_ancestral):
         """
-        extract from the master graph the relations between all pairs of tmp_hogs !
-        :param orthograph:
-        :return:
+        extract from the master graph the relations between all pairs of tmp_hogs.
+
+        The orthology graph holds the number of orthologous minus the number of
+        paralogous relations (-k), so paralogs count against merging, as in the
+        pair method.
+        :return: list of (tmp_hog1, tmp_hog2, score) with a positive score
         """
         sub_orthograph = []
-        comb_nodes = combinations(self.temporary_hogs, 2)
-
-        for i in comb_nodes:
-            try:
-                score = lib.get_percentage_relations_between_two_set_of_HOGs(i[0].hogs, i[1].hogs,
-                                                                             merge_ancestral.orthology_graph)
-                if settings.Settings.paralogs_folder:
-                    score += lib.get_percentage_relations_between_two_set_of_HOGs(i[0].hogs, i[1].hogs,
-                                                                                  merge_ancestral.paralogy_graph)
-                if score > 0:
-                    sub_orthograph.append((i[0], i[1], score))
-            except KeyError:
-                try:
-                    score = lib.get_percentage_relations_between_two_set_of_HOGs(i[1].hogs, i[0].hogs,
-                                                                                 merge_ancestral.orthology_graph)
-                    if settings.Settings.paralogs_folder:
-                        score += lib.get_percentage_relations_between_two_set_of_HOGs(i[0].hogs, i[1].hogs,
-                                                                                      merge_ancestral.paralogy_graph)
-                    if score > 0:
-                        sub_orthograph.append((i[0], i[1], score))
-                except KeyError:
-                    pass
+        for node1, node2 in combinations(self.temporary_hogs, 2):
+            score = lib.get_percentage_relations_between_two_set_of_HOGs(node1.hogs, node2.hogs,
+                                                                         merge_ancestral.orthology_graph)
+            if score > 0:
+                sub_orthograph.append((node1, node2, score))
         return sub_orthograph
 
     def update_subgraph(self, merge_ancestral, modified_nodes, merged_node):
         """
-        reconputed all changed made by modifying part of the graph
-        :param orthograph:
-        :param modified_nodes:
-        :param merged_node:
-        :return:
+        recompute the edges between a newly merged node and its neighbours
+        :param modified_nodes: nodes that were connected to one of the merged nodes
+        :param merged_node: the new node
         """
         for modif_node in modified_nodes:
             score = lib.get_percentage_relations_between_two_set_of_HOGs(merged_node.hogs, modif_node.hogs,
                                                                          merge_ancestral.orthology_graph)
-            if settings.Settings.paralogs_folder:
-                score += lib.get_percentage_relations_between_two_set_of_HOGs(merged_node.hogs, modif_node.hogs,
-                                                                              merge_ancestral.paralogy_graph)
-            try:
-                self.sub_orthology_graph.append((merged_node, modif_node, score))
-            except KeyError:
-                try:
-                    self.sub_orthology_graph.append((merged_node, modif_node, score))
-                except KeyError:
-                    pass
+            self.sub_orthology_graph.append((merged_node, modif_node, score))
 
     def merge_nodes(self, sub_orthograph_pr):
         """
