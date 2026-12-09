@@ -1,10 +1,11 @@
 """Helpers shared by the regression tests and ``regenerate_golden.py``.
 
-GETHOGs output is not byte-reproducible: the order of the members of a
-``paralogGroup`` depends on set iteration over objects hashed by memory address,
-and the LOFT ids derived from that order change accordingly. The tests therefore
-compare a *canonical* form of the orthoXML, in which sibling order, numeric
-taxon ids and order-dependent group ids are removed.
+The HOGs are compared in a *canonical* form of the orthoXML, in which sibling
+order, numeric taxon ids and group ids are removed, so that a change of the
+grouping shows up independently of a change of the ids. The ids written with
+--loft are compared separately (see :func:`loft_ids`). Up to version 1.1.1 the
+output was not reproducible: members of paralogGroups (and hence the LOFT ids)
+were ordered by memory address, and the update method broke ties likewise.
 """
 
 from __future__ import annotations
@@ -44,7 +45,6 @@ class Case:
     name: str
     dataset: str  # "archaea" or "toy"
     args: tuple[str, ...]
-    deterministic: bool = True  # False: result depends on set iteration order
 
     def argv(self, data_dir: pathlib.Path, out: pathlib.Path) -> list[str]:
         return [a.format(data=data_dir, out=out) for a in self.args]
@@ -67,12 +67,9 @@ CASES = [
     Case("toy_pair_p50_paralogs", "toy", TOY_BASE + TOY_PARALOGS + ("-m", "pair", "-p", "50")),
     Case("toy_pair_p80_dynamic30", "toy", TOY_BASE + ("-m", "pair", "-p", "80", "-d", "30")),
     Case("toy_pair_p65_unmerged1_loft", "toy", TOY_BASE + ("-m", "pair", "-p", "65", "-u", "1", "--loft")),
-    # the update method breaks ties between equally scored edges in set iteration
-    # order, so its result is not reproducible; only invariants are checked.
-    Case("archaea_update_p65", "archaea", ARCHAEA_BASE + ("-m", "update", "-p", "65"), deterministic=False),
-    Case("toy_update_p65", "toy", TOY_BASE + ("-m", "update", "-p", "65"), deterministic=False),
-    Case("toy_update_p50_paralogs", "toy", TOY_BASE + TOY_PARALOGS + ("-m", "update", "-p", "50"),
-         deterministic=False),
+    Case("archaea_update_p65", "archaea", ARCHAEA_BASE + ("-m", "update", "-p", "65")),
+    Case("toy_update_p65", "toy", TOY_BASE + ("-m", "update", "-p", "65")),
+    Case("toy_update_p50_paralogs", "toy", TOY_BASE + TOY_PARALOGS + ("-m", "update", "-p", "50")),
 ]
 
 
@@ -93,10 +90,12 @@ def default_command() -> list[str]:
     return [sys.executable, "-m", "gethogs"]
 
 
-def run_gethogs(argv: list[str], cwd: pathlib.Path, command: list[str] | None = None) -> subprocess.CompletedProcess:
+def run_gethogs(argv: list[str], cwd: pathlib.Path, command: list[str] | None = None,
+                env: dict | None = None) -> subprocess.CompletedProcess:
     # gethogs keeps its state in class attributes, so every run needs a fresh process.
     cmd = (command or default_command()) + argv
-    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    full_env = dict(os.environ, **(env or {}))
+    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env=full_env)
 
 
 # ---------------------------------------------------------------------------
@@ -156,9 +155,10 @@ def canonical(path: pathlib.Path) -> dict:
 
 def write_golden(data: dict, path: pathlib.Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with gzip.open(path, "wt", encoding="utf-8") as fh:
-        json.dump(data, fh, separators=(",", ":"))
-        fh.write("\n")
+    payload = (json.dumps(data, separators=(",", ":")) + "\n").encode("utf-8")
+    # mtime=0: identical content gives an identical file, i.e. no spurious git diffs
+    with open(path, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0, filename="") as fh:
+        fh.write(payload)
 
 
 def read_golden(path: pathlib.Path) -> dict:
@@ -168,6 +168,21 @@ def read_golden(path: pathlib.Path) -> dict:
 
 def golden_path(case: Case) -> pathlib.Path:
     return GOLDEN_DIR / f"{case.name}.json.gz"
+
+
+def ids_golden_path(case: Case) -> pathlib.Path:
+    return GOLDEN_DIR / f"{case.name}.ids.json.gz"
+
+
+def loft_ids(path: pathlib.Path) -> dict:
+    """The ids written by --loft: LOFT label per gene and the set of group ids."""
+    root = etree.parse(str(path)).getroot()
+    groups = root.find(NS + "groups")
+    return {
+        "toplevel": [g.get("og") for g in _children(groups)],
+        "genes": sorted([g.get("id"), g.get("LOFT")] for g in groups.iter(NS + "geneRef")),
+        "groups": sorted(g.get("id") for g in groups.iter(NS + "orthologGroup")),
+    }
 
 
 # ---------------------------------------------------------------------------

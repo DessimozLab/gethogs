@@ -98,10 +98,12 @@ The test suite runs the command line tool end-to-end on
   dynamic threshold and multifurcations,
 
 and compares the results with golden files in ``tests/data/golden``. The
-comparison uses a canonical form of the orthoXML that ignores the order of
-groups and of paralogous members, which GETHOGs does not keep stable between
-runs. If a change of the results is intended, regenerate the golden files with
-``python tests/regenerate_golden.py`` and review the difference.
+comparison uses a canonical form of the orthoXML that ignores element order and
+ids, so that changes of the grouping are reported separately from changes of the
+LOFT ids, which are pinned by their own golden files. The output is required to
+be byte-identical between runs. If a change of the results is intended,
+regenerate the golden files with ``python tests/regenerate_golden.py`` and
+review the difference.
 
 Releases are made by bumping the version with ``bump-my-version bump
 <major|minor|patch>`` and pushing the resulting ``v*`` tag; GitHub Actions
