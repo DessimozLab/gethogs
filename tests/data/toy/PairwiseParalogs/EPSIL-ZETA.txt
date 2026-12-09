@@ -1,0 +1,6 @@
+# Format: Protein 1<tab>Protein 2<tab>Protein ID1<tab>ProteinID2<tab>Orthology type<tab>OMA group (if any)
+8	24	EPSIL00008	ZETA00024	n:m	0
+21	39	EPSIL00021	ZETA00039	n:m	0
+39	17	EPSIL00039	ZETA00017	n:m	0
+54	20	EPSIL00054	ZETA00020	n:m	0
+66	39	EPSIL00066	ZETA00039	n:m	0

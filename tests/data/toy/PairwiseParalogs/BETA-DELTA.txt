@@ -1,0 +1,5 @@
+# Format: Protein 1<tab>Protein 2<tab>Protein ID1<tab>ProteinID2<tab>Orthology type<tab>OMA group (if any)
+5	31	BETA00005	DELTA00031	n:m	0
+5	41	BETA00005	DELTA00041	n:m	0
+12	39	BETA00012	DELTA00039	n:m	0
+32	2	BETA00032	DELTA00002	n:m	0
